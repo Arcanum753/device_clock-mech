@@ -543,7 +543,7 @@ void CLASS_DEVICE_CLOCKMECH::cmdN() {
     }
     char *arg = term.getNext();
     if (arg == NULL) {
-        DBG_MOD("[D_CLOCKMECH] ", "Usage: clock-n <N>\r\n");
+        DBG_MOD("[D_CLOCKMECH] ", "Usage: clock n <N>\r\n");
         return;
     }
     _nStepCount = atoi(arg);
@@ -567,7 +567,7 @@ void CLASS_DEVICE_CLOCKMECH::cmdMode() {
         String s(arg);
         if (s == "dbg" || s == "debug")       { device_clock_mech._config.enable_status = MODE_DEBUG; }
         else if (s == "work")                 { device_clock_mech._config.enable_status = MODE_WORK; }
-        else { DBG_MOD("[D_CLOCKMECH] ", "Usage: c-mode [dbg|work]\r\n"); return; }
+        else { DBG_MOD("[D_CLOCKMECH] ", "Usage: clock mode [dbg|work]\r\n"); return; }
     }
     DBG_MOD("[D_CLOCKMECH] ", "Mode: %s\r\n", device_clock_mech._config.enable_status == MODE_WORK ? "WORK" : "DEBUG");
 }
@@ -575,7 +575,7 @@ void CLASS_DEVICE_CLOCKMECH::cmdMode() {
 void CLASS_DEVICE_CLOCKMECH::cmdSetArrows() {
     char *arg1 = term.getNext();
     if (arg1 == NULL) {
-        DBG_MOD("[D_CLOCKMECH] ", "Usage: c-set <hour> [min]\r\n");
+        DBG_MOD("[D_CLOCKMECH] ", "Usage: clock set <hour> [min]\r\n");
         return;
     }
     uint8_t h = (uint8_t)atoi(arg1);

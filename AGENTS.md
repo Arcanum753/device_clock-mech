@@ -35,7 +35,7 @@
 - FR-CLOCKMECH-4: Установка стрелок в целевое время (`cmdSetArrows`, `/clock-mech/set-xx00`, `/clock-mech/set-12xx`).
 - FR-CLOCKMECH-5: Управление драйвером: `cmdStep`, `cmdDir`, `cmdEn`, `cmdSled` (подсветка датчиков), `cmdSens` (чтение датчиков).
 - FR-CLOCKMECH-6: Периодический опрос `pollInterval`; при превышении `errorLimitSteps` — индикация ошибки (`ledMacrosClockMechError`).
-- FR-CLOCKMECH-7: Сохранение конфига — только web `handleSave` и терминал `c-save` (bus-функции `save` нет).
+- FR-CLOCKMECH-7: Сохранение конфига — только web `handleSave` и терминал `clock save` (bus-функции `save` нет).
 - FR-CLOCKMECH-8: Выводы: DIR=33, STEP=12, EN=14, SENS_LED=27, SENS_MIN=26, SENS_HOUR=25; `CONNECTION_LED=2`.
 
 ## Аппаратные интерфейсы
@@ -63,7 +63,13 @@
 
 | Команда | Назначение | Доступность |
 |---------|-----------|-------------|
-| `c-*` | отладка управления (шаг/направление/датчики), `c-save` — сохранение конфига | только `DEVICE_CLOCKMECH` |
+| `clock show/step/dir/en/sled/sens/n/cnt/mode/pol/set/save/xx00/12xx/1200` | отладка управления (шаг/направление/датчики), `clock save` — сохранение конфига | только `DEVICE_CLOCKMECH` |
+| `c-step` … `c-h12` | прежние имена, скрытые алиасы (слоты не занимают) | только `DEVICE_CLOCKMECH` |
+
+Регистрация — `clockMechTerminalRegister()` в `begin()`: один дескриптор
+(`component = device_clock-mech`, `name = clock`, `editable = true`) + 15 `TerminalRegisterAlias`.
+`clock mode`/`clock set` меняют состояние в памяти; на FS пишет только `clock save`
+(принцип apply/save). Справка — `clock help`.
 
 ## Слоистая структура
 

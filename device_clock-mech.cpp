@@ -1,5 +1,7 @@
 #include "core_web/FSWebServerLib.h"
 
+#include <string.h>
+
 #include "core_json/core_json.h"
 
 #include "device_clock-mech.h"
@@ -36,7 +38,7 @@ void CLASS_DEVICE_CLOCKMECH::begin() {
     defaultConfig(); //конфиги
     if (loadConfig() == false) { saveConfig(); }
 
-    TerminalRegisterModule(clockMechTerminalRegister); // терминал
+    clockMechTerminalRegister(); // терминал
     MechInitGPIOs(); // инит GPIO
 
     if (_config.enable_status == MODE_WORK) {SetTask(MechSet1200_Setup); } // если норм режим то работаем
@@ -209,22 +211,73 @@ void CLASS_DEVICE_CLOCKMECH::html_ver_get(AsyncWebServerRequest *request) {
 }
 
 // ============================================================
-// Регистрация терминальных команд
+// Терминальные команды
 // ============================================================
+static const char* const kClockCommands[] = {
+    "show", "step", "dir", "en", "sled", "sens", "n", "cnt",
+    "mode", "pol", "set", "save", "1200", "xx00", "12xx", nullptr
+};
+
+static const char kClockHelp[] PROGMEM =
+    "clock - mechanical clock control (config is saved only by 'clock save')\r\n"
+    "  clock show             status, config, sensors and pins\r\n"
+    "  clock step             one step\r\n"
+    "  clock dir              toggle direction\r\n"
+    "  clock en               toggle driver enable\r\n"
+    "  clock sled             toggle sensor LED\r\n"
+    "  clock sens             read sensors\r\n"
+    "  clock n <N>            make N steps\r\n"
+    "  clock cnt              calibrate steps per revolution\r\n"
+    "  clock mode [dbg|work]  show/toggle/set mode (not saved)\r\n"
+    "  clock pol              poll time now\r\n"
+    "  clock set <h> [m]      set arrows to hh:mm\r\n"
+    "  clock xx00             set 00:00 by sensors\r\n"
+    "  clock 12xx             set 12:xx by sensors\r\n"
+    "  clock 1200             set 12:00 by sensors\r\n"
+    "  clock save             persist config\r\n"
+    "  clock help             this help\r\n";
+
+static void s_clockCmd() {
+    char* sub = term.getNext();
+    if (sub == nullptr || strcmp(sub, "help") == 0) { TerminalPrintText(kClockHelp); return; }
+
+    if (strcmp(sub, "show") == 0 || strcmp(sub, "stat") == 0) { CLASS_DEVICE_CLOCKMECH::cmdStatus();    return; }
+    if (strcmp(sub, "step") == 0) { CLASS_DEVICE_CLOCKMECH::cmdStep();     return; }
+    if (strcmp(sub, "dir")  == 0) { CLASS_DEVICE_CLOCKMECH::cmdDir();      return; }
+    if (strcmp(sub, "en")   == 0) { CLASS_DEVICE_CLOCKMECH::cmdEn();       return; }
+    if (strcmp(sub, "sled") == 0) { CLASS_DEVICE_CLOCKMECH::cmdSled();     return; }
+    if (strcmp(sub, "sens") == 0) { CLASS_DEVICE_CLOCKMECH::cmdSens();     return; }
+    if (strcmp(sub, "n")    == 0) { CLASS_DEVICE_CLOCKMECH::cmdN();        return; }
+    if (strcmp(sub, "cnt")  == 0) { CLASS_DEVICE_CLOCKMECH::cmdCount();    return; }
+    if (strcmp(sub, "mode") == 0) { CLASS_DEVICE_CLOCKMECH::cmdMode();     return; }
+    if (strcmp(sub, "pol")  == 0) { CLASS_DEVICE_CLOCKMECH::cmdPoll();     return; }
+    if (strcmp(sub, "set")  == 0) { CLASS_DEVICE_CLOCKMECH::cmdSetArrows(); return; }
+    if (strcmp(sub, "save") == 0) { CLASS_DEVICE_CLOCKMECH::cmdSave();     return; }
+    if (strcmp(sub, "1200") == 0) { CLASS_DEVICE_CLOCKMECH::cmdSet1200();  return; }
+    if (strcmp(sub, "xx00") == 0) { CLASS_DEVICE_CLOCKMECH::cmdSetxx00();  return; }
+    if (strcmp(sub, "12xx") == 0) { CLASS_DEVICE_CLOCKMECH::cmdSet12xx();  return; }
+
+    DBG_MOD("[D_CLOCKMECH] ", "Unknown clock subcommand '%s'. Type 'clock help'.\r\n", sub);
+}
+
 void clockMechTerminalRegister() {
-    term.addCommand("c-step",   CLASS_DEVICE_CLOCKMECH::cmdStep);
-    term.addCommand("c-dir",    CLASS_DEVICE_CLOCKMECH::cmdDir);
-    term.addCommand("c-enc",     CLASS_DEVICE_CLOCKMECH::cmdEn);
-    term.addCommand("c-sled",   CLASS_DEVICE_CLOCKMECH::cmdSled);
-    term.addCommand("c-sens",   CLASS_DEVICE_CLOCKMECH::cmdSens);
-    term.addCommand("c-n",      CLASS_DEVICE_CLOCKMECH::cmdN);
-    term.addCommand("c-12",     CLASS_DEVICE_CLOCKMECH::cmdSet1200);
-    term.addCommand("c-cnt",    CLASS_DEVICE_CLOCKMECH::cmdCount);
-    term.addCommand("c-mode",   CLASS_DEVICE_CLOCKMECH::cmdMode);
-    term.addCommand("c-pol",    CLASS_DEVICE_CLOCKMECH::cmdPoll);
-    term.addCommand("c-stat",   CLASS_DEVICE_CLOCKMECH::cmdStatus);
-    term.addCommand("c-set",   CLASS_DEVICE_CLOCKMECH::cmdSetArrows);
-    term.addCommand("c-save",   CLASS_DEVICE_CLOCKMECH::cmdSave);
-    term.addCommand("c-m00",   CLASS_DEVICE_CLOCKMECH::cmdSetxx00);
-    term.addCommand("c-h12",   CLASS_DEVICE_CLOCKMECH::cmdSet12xx);
+    TerminalRegisterModule("device_clock-mech", "clock", "mechanical clock control",
+                           s_clockCmd, kClockCommands, kClockHelp, true);
+
+    // Старые имена c-* сохранены скрытыми алиасами (слоты не занимают).
+    TerminalRegisterAlias("c-step", CLASS_DEVICE_CLOCKMECH::cmdStep);
+    TerminalRegisterAlias("c-dir",  CLASS_DEVICE_CLOCKMECH::cmdDir);
+    TerminalRegisterAlias("c-enc",  CLASS_DEVICE_CLOCKMECH::cmdEn);
+    TerminalRegisterAlias("c-sled", CLASS_DEVICE_CLOCKMECH::cmdSled);
+    TerminalRegisterAlias("c-sens", CLASS_DEVICE_CLOCKMECH::cmdSens);
+    TerminalRegisterAlias("c-n",    CLASS_DEVICE_CLOCKMECH::cmdN);
+    TerminalRegisterAlias("c-12",   CLASS_DEVICE_CLOCKMECH::cmdSet1200);
+    TerminalRegisterAlias("c-cnt",  CLASS_DEVICE_CLOCKMECH::cmdCount);
+    TerminalRegisterAlias("c-mode", CLASS_DEVICE_CLOCKMECH::cmdMode);
+    TerminalRegisterAlias("c-pol",  CLASS_DEVICE_CLOCKMECH::cmdPoll);
+    TerminalRegisterAlias("c-stat", CLASS_DEVICE_CLOCKMECH::cmdStatus);
+    TerminalRegisterAlias("c-set",  CLASS_DEVICE_CLOCKMECH::cmdSetArrows);
+    TerminalRegisterAlias("c-save", CLASS_DEVICE_CLOCKMECH::cmdSave);
+    TerminalRegisterAlias("c-m00",  CLASS_DEVICE_CLOCKMECH::cmdSetxx00);
+    TerminalRegisterAlias("c-h12",  CLASS_DEVICE_CLOCKMECH::cmdSet12xx);
 }
