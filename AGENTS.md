@@ -67,9 +67,10 @@
 
 ## Слоистая структура
 
-Из `../../LAYERS.md`: `device_clock-mech` — механические часы: ШД, хоминг, установка стрелок;
-сейчас define'ы, enum'ы, `strClockMechConfig` + крупный автомат; выделить `_types.h`,
-`_engine.cpp`.
+Из `../../LAYERS.md`: `device_clock-mech` — механические часы: ШД, хоминг, установка стрелок.
+Слои выделены: `device_clock-mech_types.h` (define'ы, enum'ы, `strClockMechConfig`),
+`device_clock-mech.cpp` (шаблонный блок), `device_clock-mech_engine.cpp` (автомат движения,
+хоминг, установка стрелок).
 
 ## Зависимости модулей
 
